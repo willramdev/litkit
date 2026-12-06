@@ -1,17 +1,14 @@
 /**
- * Example: queryState and persistedState.
+ * Example: persistedState.
  *
- * Demonstrates URL query parameter sync and localStorage persistence.
+ * Demonstrates localStorage persistence.
  */
 import { html, css } from 'lit';
 import { customElement } from 'lit/decorators.js';
-import { KitElement, queryState, persistedState } from '../src/index.ts';
+import { KitElement, persistedState } from '../src/index.ts';
 
 @customElement('state-demo')
 export class StateDemo extends KitElement {
-  search = queryState(this, 'q', { default: '' });
-  page = queryState(this, 'page', { default: 1, parse: Number });
-
   theme = persistedState(this, 'app-theme', {
     default: 'system' as string,
   });
@@ -19,28 +16,6 @@ export class StateDemo extends KitElement {
   render() {
     return html`
       <div class="demo">
-        <h3>URL State</h3>
-        <label>
-          Search (syncs to ?q=):
-          <input
-            .value=${this.search.value}
-            @input=${(e: Event) => {
-              this.search.value = (e.target as HTMLInputElement).value;
-            }}
-          />
-        </label>
-        <label>
-          Page (syncs to ?page=):
-          <input
-            type="number"
-            min="1"
-            .value=${String(this.page.value)}
-            @input=${(e: Event) => {
-              this.page.value = Number((e.target as HTMLInputElement).value);
-            }}
-          />
-        </label>
-
         <h3>Persisted State</h3>
         <label>
           Theme (saved to localStorage):

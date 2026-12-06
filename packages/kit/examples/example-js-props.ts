@@ -19,10 +19,18 @@ class CounterCard extends KitElement {
     });
   }
 
-  label = 'Clicks';
-  count = 0;
-  open = false;
-  loading = false;
+  declare label: string;
+  declare count: number;
+  declare open: boolean;
+  declare loading: boolean;
+
+  constructor() {
+    super();
+    this.label = 'Clicks';
+    this.count = 0;
+    this.open = false;
+    this.loading = false;
+  }
 
   render() {
     return html`
@@ -61,7 +69,12 @@ define('counter-card', CounterCard);
 // ─── Pattern 2: post-class props ───────────────────────────────────────
 
 class GreetingBanner extends KitElement {
-  name = 'World';
+  declare name: string;
+
+  constructor() {
+    super();
+    this.name = 'World';
+  }
 
   render() {
     return html`<h2>Hello, ${this.name}!</h2>`;

@@ -47,6 +47,8 @@ export declare class StoreSliceController<T, S> implements ReactiveController {
 }
 /** Creates a reactive controller that subscribes to a slice of a store or derived store. */
 export declare function storeSlice<T, S>(host: ReactiveControllerHost, store: ReadableStore<T>, selector: (state: T) => S, options?: StoreSliceOptions<S>): StoreSliceController<T, S>;
+/** Controller factory — creates a `StoreSliceController` bound to the host (for use with `this.use(...)`). */
+export declare function storeSlice<T, S>(store: ReadableStore<T>, selector: (state: T) => S, options?: StoreSliceOptions<S>): (host: ReactiveControllerHost) => StoreSliceController<T, S>;
 /** A read-only store whose value is derived from one or more source stores. */
 export interface DerivedStore<T> extends ReadableStore<T> {
 }

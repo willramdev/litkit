@@ -34,6 +34,10 @@ const objStore = createStore({ n: 0 });
 const slice = storeSlice(host, objStore, (s) => s.n);
 void slice;
 
+// storeSlice factory overload infers T and S without a host argument.
+const sliceFactory = storeSlice(objStore, (s) => s.n);
+void sliceFactory;
+
 // derived (single) infers S from the store and T from the fn return.
 const doubled = derived(numStore, (v) => v * 2);
 void doubled;

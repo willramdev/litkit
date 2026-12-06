@@ -1,0 +1,13 @@
+:root {
+  --brand-primary: #0f4c81;
+  --color-danger: #b91c1c;
+  --font-body: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --surface-card: #ffffff;
+  --border-subtle: #cbd5e1;
+  --radius-card: 10px;
+}
+
+body {
+  margin: 0;
+  background: #f8fafc;
+}

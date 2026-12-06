@@ -314,6 +314,15 @@
             },
             {
               "kind": "field",
+              "name": "#mountedClient",
+              "privacy": "private",
+              "type": {
+                "text": "QueryClient | undefined"
+              },
+              "description": "The client we currently hold a `mount()` reference on, if any."
+            },
+            {
+              "kind": "field",
               "name": "client",
               "type": {
                 "text": "QueryClient"
@@ -409,6 +418,34 @@
             {
               "kind": "method",
               "name": "#syncObserver",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#mountClient",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "client",
+                  "type": {
+                    "text": "QueryClient"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#unmountClient",
               "privacy": "private",
               "return": {
                 "type": {

@@ -139,7 +139,9 @@ class MockRouterImpl implements MockRouter {
     if (!current) return false;
     const targetPath = typeof input === "string" ? input : (input.to ?? "/");
     if (exact) return current.pathname === targetPath;
-    return current.pathname.startsWith(targetPath);
+    if (targetPath === "/") return current.pathname === "/";
+    const norm = targetPath.endsWith("/") ? targetPath.slice(0, -1) : targetPath;
+    return current.pathname === norm || current.pathname.startsWith(norm + "/");
   }
 
   subscribe(callback: RouteChangeCallback): () => void {

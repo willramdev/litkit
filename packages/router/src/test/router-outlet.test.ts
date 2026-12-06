@@ -316,5 +316,122 @@ describe('RouterOutlet', () => {
       expect(rendered.hasAttribute('tabindex')).toBe(false);
       cleanup(outlet);
     });
+
+    it('does not steal focus when only search params change on the same pathname', async () => {
+      const match1 = mockMatch({
+        pathname: '/search',
+        searchParams: new URLSearchParams('q=a'),
+        route: { path: '/search', component: 'test-page' },
+        matched: [{ route: { path: '/search', component: 'test-page' }, params: {} }],
+      });
+      const router = createMockRouter({ current: match1 });
+      const outlet = createElement();
+      outlet.router = router;
+      await renderOutlet(outlet);
+
+      const page = outlet.querySelector('test-page')!;
+      const input = document.createElement('input');
+      page.appendChild(input);
+      input.focus();
+      expect(document.activeElement).toBe(input);
+
+      const match2 = mockMatch({
+        pathname: '/search',
+        searchParams: new URLSearchParams('q=ab'),
+        route: { path: '/search', component: 'test-page' },
+        matched: [{ route: { path: '/search', component: 'test-page' }, params: {} }],
+      });
+      router.setCurrentMatch(match2);
+      await outlet.updateComplete;
+
+      expect(document.activeElement).toBe(input);
+      cleanup(outlet);
+    });
+
+    it('focuses [data-route-focus] inside the rendered page when present', async () => {
+      class FocusTargetPage extends HTMLElement {
+        connectedCallback() {
+          if (!this.querySelector('h1')) {
+            const h1 = document.createElement('h1');
+            h1.setAttribute('data-route-focus', '');
+            h1.textContent = 'Target';
+            this.appendChild(h1);
+          }
+        }
+      }
+      if (!customElements.get('test-focus-target-page')) {
+        customElements.define('test-focus-target-page', FocusTargetPage);
+      }
+
+      const match1 = mockMatch({
+        pathname: '/test',
+        route: { path: '/test', component: 'test-page' },
+        matched: [{ route: { path: '/test', component: 'test-page' }, params: {} }],
+      });
+      const router = createMockRouter({ current: match1 });
+      const outlet = createElement();
+      outlet.router = router;
+      await renderOutlet(outlet);
+
+      const match2 = mockMatch({
+        pathname: '/focus-target',
+        route: { path: '/focus-target', component: 'test-focus-target-page' },
+        matched: [{ route: { path: '/focus-target', component: 'test-focus-target-page' }, params: {} }],
+      });
+      router.setCurrentMatch(match2);
+      await outlet.updateComplete;
+
+      const heading = outlet.querySelector('h1[data-route-focus]') as HTMLElement;
+      expect(heading.getAttribute('tabindex')).toBe('-1');
+      expect(document.activeElement).toBe(heading);
+      cleanup(outlet);
+    });
+
+    it('moves focus after lazy load() resolves and defines the route element', async () => {
+      class LazyFocusPage extends HTMLElement {}
+
+      const match1 = mockMatch({
+        pathname: '/test',
+        route: { path: '/test', component: 'test-page' },
+        matched: [{ route: { path: '/test', component: 'test-page' }, params: {} }],
+      });
+      const router = createMockRouter({ current: match1 });
+      const outlet = createElement();
+      outlet.router = router;
+      await renderOutlet(outlet);
+
+      let resolveLoad!: () => void;
+      const lazyRoute = {
+        path: '/lazy-focus',
+        component: 'test-lazy-focus-page',
+        load: () =>
+          new Promise<void>((resolve) => {
+            resolveLoad = () => {
+              if (!customElements.get('test-lazy-focus-page')) {
+                customElements.define('test-lazy-focus-page', LazyFocusPage);
+              }
+              resolve();
+            };
+          }),
+      };
+
+      const match2 = mockMatch({
+        pathname: '/lazy-focus',
+        route: lazyRoute,
+        matched: [{ route: lazyRoute, params: {} }],
+      });
+      router.setCurrentMatch(match2);
+      await outlet.updateComplete;
+      expect(outlet.querySelector('test-lazy-focus-page')).toBeNull();
+
+      resolveLoad();
+      await new Promise((r) => setTimeout(r, 10));
+      await outlet.updateComplete;
+
+      const lazyEl = outlet.querySelector('test-lazy-focus-page') as HTMLElement;
+      expect(lazyEl).toBeTruthy();
+      expect(document.activeElement).toBe(lazyEl);
+      cleanup(outlet);
+    });
   });
 });

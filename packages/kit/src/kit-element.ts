@@ -1,7 +1,6 @@
-import { LitElement, type PropertyValues } from 'lit';
+import { LitElement } from 'lit';
 import type { ReactiveController } from 'lit';
 import { normalizeProp } from './prop.ts';
-import { WATCHERS, type WatchEntry } from './watch.ts';
 import type { ControllerFactory } from './types.ts';
 
 export class KitElement extends LitElement {
@@ -9,8 +8,12 @@ export class KitElement extends LitElement {
    * Register reactive properties using Lit-compatible declarations.
    * Accepts shorthand types (String, Number, etc.) or full PropertyDeclaration objects.
    *
+   * In plain ES2022+ JavaScript, assign default values inside `constructor()`
+   * rather than class field initializers (class fields overwrite prototype accessors).
+   *
    * Usage in a static block:
    *   static { this.props({ title: String, open: prop.boolean({ reflect: true }) }); }
+   *   constructor() { super(); this.title = ''; this.open = false; }
    *
    * Usage after class definition:
    *   MyElement.props({ title: String });
@@ -43,35 +46,5 @@ export class KitElement extends LitElement {
         ...options,
       })
     );
-  }
-
-  // ── @watch integration ───────────────────────────────────────────────
-
-  override updated(changedProps: PropertyValues): void {
-    super.updated(changedProps);
-    this._processWatchers(changedProps);
-  }
-
-  private _processWatchers(changedProps: PropertyValues): void {
-    let proto: object | null = Object.getPrototypeOf(this);
-    while (proto) {
-      if (Object.prototype.hasOwnProperty.call(proto, WATCHERS)) {
-        const watchers = (proto as Record<symbol, WatchEntry[]>)[WATCHERS];
-        for (const w of watchers) {
-          for (const p of w.props) {
-            if (changedProps.has(p)) {
-              const self = this as unknown as Record<string, unknown>;
-              (self[w.method] as Function).call(
-                this,
-                self[p],
-                changedProps.get(p)
-              );
-              break; // call handler once per update even if multiple watched props changed
-            }
-          }
-        }
-      }
-      proto = Object.getPrototypeOf(proto);
-    }
   }
 }

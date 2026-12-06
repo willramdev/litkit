@@ -1,4 +1,4 @@
-import { LitElement, ReactiveController, ReactiveControllerHost, ReactiveElement } from 'lit';
+import { LitElement, ReactiveController, ReactiveControllerHost } from 'lit';
 import { AsyncDirective } from 'lit/async-directive.js';
 import { AttributePart, PartInfo } from 'lit/directive.js';
 
@@ -142,6 +142,7 @@ export declare class SearchParamsController implements ReactiveController {
 	private readonly _explicitRouter;
 	private _router;
 	private _match;
+	private _lastSearch;
 	private _unsubscribe?;
 	private _stopWatching?;
 	private _connecting;
@@ -202,6 +203,7 @@ export declare class RouterOutlet extends LitElement {
 	private subscribeToRouter;
 	private _pendingFocus;
 	updated(changed: Map<string, unknown>): void;
+	private hasRenderedTarget;
 	private moveFocus;
 	private computeDepth;
 	private findParentOutlet;
@@ -212,6 +214,13 @@ export declare class RouterOutlet extends LitElement {
 	private injectRouteProps;
 	private handleRenderError;
 	createRenderRoot(): this;
+}
+/** Helper type for elements with injected route properties. */
+export interface RoutableElement {
+	route?: RouteMatch;
+	params?: Record<string, string>;
+	query?: Record<string, string | string[]>;
+	router?: Router;
 }
 /**
  * Provides a `Router` instance to all descendant components via DOM context.
@@ -260,6 +269,7 @@ export declare class RouterProvider extends LitElement {
  *   - middle-click opens in new tab
  *
  * @tag router-link
+ * @csspart link - The inner anchor element
  * @slot - Default slot for the link's visible content
  */
 export declare class RouterLink extends LitElement {
@@ -360,31 +370,6 @@ export declare function requestRouter(target: EventTarget): Router | undefined;
  * replaced. Will be removed in 2.0.
  */
 export declare function attachRouterProvider(target: EventTarget, getRouter: () => Router): () => void;
-export type RouteProperty = "match" | "params" | "query" | "meta" | "name" | "hash" | "pathname";
-/**
- * @route() decorator for Lit elements rendered inside a <router-outlet>.
- *
- * Provides reactive access to route information injected by the outlet.
- *
- * Usage:
- *   @route() accessor route: RouteMatch;           // full match
- *   @route("params") accessor params: Record<string, string>;
- *   @route("query") accessor query: Record<string, string | string[]>;
- *   @route("meta") accessor meta: Record<string, unknown>;
- *
- * The decorator reads from the `route` property set by <router-outlet>.
- * It marks the property as reactive so changes trigger re-renders.
- */
-export declare function route(property?: RouteProperty): (_target: ClassAccessorDecoratorTarget<ReactiveElement, unknown>, context: ClassAccessorDecoratorContext<ReactiveElement>) => ClassAccessorDecoratorResult<ReactiveElement, unknown>;
-/**
- * Helper type for elements with injected route properties.
- */
-export interface RoutableElement {
-	route?: RouteMatch;
-	params?: Record<string, string>;
-	query?: Record<string, string | string[]>;
-	router?: Router;
-}
 /** Controller factory — creates a `RouteController` bound to the host. */
 export declare function routeState(router?: Router): (host: ReactiveControllerHost & EventTarget) => RouteController;
 /** Controller factory — creates a `SearchParamsController` bound to the host. */

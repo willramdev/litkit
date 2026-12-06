@@ -225,4 +225,29 @@ describe('QueryController', () => {
     ctrl.hostDisconnected();
     cleanup(host);
   });
+
+  it('does not re-evaluate options factory on repeated result reads within one update', () => {
+    const client = new QueryClient();
+    const host = createMockHost();
+    const optionsFn = vi.fn(() => ({
+      queryKey: ['render-reads'] as const,
+      queryFn: () => 'data',
+      enabled: false,
+    }));
+
+    const ctrl = new QueryController(host, optionsFn, { client });
+    ctrl.hostConnected();
+    optionsFn.mockClear();
+
+    void ctrl.result;
+    void ctrl.result;
+    void ctrl.result;
+    expect(optionsFn).not.toHaveBeenCalled();
+
+    ctrl.hostUpdate();
+    expect(optionsFn).toHaveBeenCalledTimes(1);
+
+    ctrl.hostDisconnected();
+    cleanup(host);
+  });
 });

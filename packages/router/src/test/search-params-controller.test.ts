@@ -192,6 +192,43 @@ describe('SearchParamsController', () => {
     const input = router.navigationHistory[0].input as { hash: string };
     expect(input.hash).toBe('#section');
   });
+
+  it('does not call requestUpdate when route changes without changing search params', () => {
+    const host = createMockHost();
+    const router = createMockRouter({
+      current: mockMatch({ pathname: '/a', searchParams: new URLSearchParams('q=same') }),
+    });
+    const ctrl = new SearchParamsController(host as any, router);
+    ctrl.hostConnected();
+    host.requestUpdate.mockClear();
+
+    router.setCurrentMatch(
+      mockMatch({ pathname: '/b', searchParams: new URLSearchParams('q=same') }),
+    );
+    expect(host.requestUpdate).not.toHaveBeenCalled();
+
+    router.setCurrentMatch(
+      mockMatch({ pathname: '/b', searchParams: new URLSearchParams('q=diff') }),
+    );
+    expect(host.requestUpdate).toHaveBeenCalledOnce();
+  });
+
+  it('preserves multi-value array params when calling set()', () => {
+    const host = createMockHost();
+    const router = createMockRouter({
+      current: mockMatch({
+        pathname: '/search',
+        searchParams: new URLSearchParams('tag=a&tag=b'),
+      }),
+    });
+    const ctrl = new SearchParamsController(host as any, router);
+    ctrl.hostConnected();
+
+    ctrl.set('page', '2');
+
+    const input = router.navigationHistory[0].input as { query: Record<string, string | string[]> };
+    expect(input.query).toEqual({ tag: ['a', 'b'], page: '2' });
+  });
 });
 
 describe('searchParams factory', () => {

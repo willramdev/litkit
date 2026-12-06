@@ -196,4 +196,28 @@ describe('createForm', () => {
 
     form.hostDisconnected();
   });
+
+  it('surfaces _form server errors through formErrors and clears them on submit/reset', async () => {
+    const host = createMockHost();
+    const form = createForm(host as any, {
+      initialValues: { email: 'a@b.com' },
+      onSubmit: async () => {},
+    });
+    form.hostConnected();
+
+    form.setErrors({ _form: 'Service unavailable', email: 'Bad domain' });
+    expect(form.formErrors).toEqual(['Service unavailable']);
+    expect(form.errors).toEqual({ email: ['Bad domain'] });
+
+    form.handleSubmit();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(form.formErrors).toEqual([]);
+
+    form.setErrors({ _form: 'Try again' });
+    expect(form.formErrors).toEqual(['Try again']);
+    form.reset();
+    expect(form.formErrors).toEqual([]);
+
+    form.hostDisconnected();
+  });
 });

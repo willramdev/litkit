@@ -91,7 +91,9 @@ export class QueryController<
     TQueryData,
     TQueryKey
   > {
-    this.#syncObserver()
+    if (!this.#observer) {
+      this.#syncObserver()
+    }
 
     if (!this.#observer) {
       throw new Error(MISSING_QUERY_CLIENT_MESSAGE)
@@ -101,7 +103,9 @@ export class QueryController<
   }
 
   get result(): QueryObserverResult<TData, TError> {
-    this.#syncObserver()
+    if (!this.#result) {
+      this.#syncObserver()
+    }
 
     if (!this.#result) {
       throw new Error(MISSING_QUERY_CLIENT_MESSAGE)

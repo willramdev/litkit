@@ -46,41 +46,7 @@ export function listen(
   event: string,
   handler: EventListenerOrEventListenerObject,
   options?: AddEventListenerOptions,
-): ControllerFactory<ListenController>;
-/** Method decorator that manages an event listener with automatic cleanup on disconnect. */
-export function listen(
-  target: EventTargetRef,
-  event: string,
-  options?: AddEventListenerOptions,
-): (proto: object, propertyKey: string, descriptor: PropertyDescriptor) => void;
-export function listen(
-  targetRef: EventTargetRef,
-  event: string,
-  handlerOrOptions?: EventListenerOrEventListenerObject | AddEventListenerOptions,
-  options?: AddEventListenerOptions,
-): ControllerFactory<ListenController> | ((proto: object, propertyKey: string, descriptor: PropertyDescriptor) => void) {
-  const isHandler =
-    typeof handlerOrOptions === 'function' ||
-    (handlerOrOptions != null && 'handleEvent' in handlerOrOptions);
-
-  if (isHandler) {
-    const handler = handlerOrOptions as EventListenerOrEventListenerObject;
-    return (host: ReactiveElement) => new ListenController(host, targetRef, event, handler, options);
-  }
-
-  const listenerOptions = handlerOrOptions as AddEventListenerOptions | undefined;
-  return (proto: object, propertyKey: string, _descriptor: PropertyDescriptor) => {
-    (proto.constructor as typeof ReactiveElement).addInitializer((instance) => {
-      const el = instance as ReactiveElement;
-      const handler = (e: Event) => (el as any)[propertyKey](e);
-      el.addController({
-        hostConnected() {
-          resolveTarget(targetRef).addEventListener(event, handler, listenerOptions);
-        },
-        hostDisconnected() {
-          resolveTarget(targetRef).removeEventListener(event, handler, listenerOptions);
-        },
-      });
-    });
-  };
+): ControllerFactory<ListenController> {
+  return (host: ReactiveElement) =>
+    new ListenController(host, target, event, handler, options);
 }

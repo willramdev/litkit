@@ -226,6 +226,7 @@ describe('RouterLink', () => {
     expect(span).toBeTruthy();
     // Shadow DOM contains the anchor with a slot
     const a = getAnchor();
+    expect(a.getAttribute('part')).toBe('link');
     expect(a.querySelector('slot')).toBeTruthy();
   });
 });

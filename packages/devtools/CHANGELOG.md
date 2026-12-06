@@ -1,5 +1,14 @@
 # @willramdev/devtools
 
+## 2.0.0
+
+### Patch Changes
+
+- Updated dependencies
+  - @willramdev/router@2.0.0
+  - @willramdev/store@2.0.0
+  - @willramdev/query@2.0.0
+
 ## 1.2.0
 
 ### Patch Changes

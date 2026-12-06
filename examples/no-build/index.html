@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Self-Service Recovery (No-Build Plain JS)</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "./vendor/lit.js",
+          "@willramdev/kit": "./vendor/kit.js",
+          "@willramdev/kit/context": "./vendor/kit-context.js",
+          "@willramdev/http": "./vendor/http.js",
+          "@willramdev/store": "./vendor/store.js",
+          "@willramdev/router": "./vendor/router.js",
+          "@willramdev/query": "./vendor/query.js",
+          "@willramdev/forms": "./vendor/forms.js"
+        }
+      }
+    </script>
+    <link rel="stylesheet" href="./custom/theme.css" />
+    <script type="module" src="./app/recovery-page.js"></script>
+  </head>
+  <body>
+    <recovery-page></recovery-page>
+  </body>
+</html>

@@ -6,7 +6,7 @@ A set of composable [Lit](https://lit.dev) packages — an ergonomic base class 
 
 | Package | Purpose | Install |
 |---------|---------|---------|
-| [`@willramdev/kit`](packages/kit)       | Ergonomic Lit base class, controllers, decorators, and context | `npm i @willramdev/kit lit` |
+| [`@willramdev/kit`](packages/kit)       | Ergonomic Lit base class, controllers, and context | `npm i @willramdev/kit lit` |
 | [`@willramdev/http`](packages/http)     | Fetch-based HTTP client: interceptors, retries, typed errors | `npm i @willramdev/http` |
 | [`@willramdev/router`](packages/router) | SPA router: guards, lazy loading, nested routes         | `npm i @willramdev/router lit` |
 | [`@willramdev/query`](packages/query)   | Lit controllers for TanStack Query data fetching        | `npm i @willramdev/query @tanstack/query-core lit` |
@@ -69,10 +69,6 @@ class AppShell extends KitElement {
 
 define('app-shell', AppShell);
 ```
-
-> Using kit's decorators (`@bind`, `@watch`, `@debounce`, `@throttle`)? Enable
-> `experimentalDecorators: true` and `useDefineForClassFields: false` in your `tsconfig.json` —
-> the same settings this repo compiles under. See the [kit README](packages/kit) for details.
 
 ## Consuming from GitHub Packages
 

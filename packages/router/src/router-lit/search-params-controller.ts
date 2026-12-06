@@ -1,5 +1,6 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
 import type { Router, RouteMatch } from "../router-core/types.ts";
+import { parseQuery } from "../router-core/query.ts";
 import { watchRouter } from "./router-context.ts";
 import { devWarnOnce } from "../internal/dev.ts";
 
@@ -20,6 +21,7 @@ export class SearchParamsController implements ReactiveController {
   private readonly _explicitRouter: Router | undefined;
   private _router: Router | undefined;
   private _match: RouteMatch | null = null;
+  private _lastSearch = "";
   private _unsubscribe?: () => void;
   private _stopWatching?: () => void;
   private _connecting = false;
@@ -102,9 +104,14 @@ export class SearchParamsController implements ReactiveController {
     this._unsubscribe?.();
     this._router = router;
     this._match = router.current;
+    this._lastSearch = this._match?.searchParams.toString() ?? "";
     this._unsubscribe = router.subscribe((match) => {
       this._match = match;
-      this.host.requestUpdate();
+      const nextSearch = match?.searchParams.toString() ?? "";
+      if (nextSearch !== this._lastSearch) {
+        this._lastSearch = nextSearch;
+        this.host.requestUpdate();
+      }
     });
     if (!this._connecting) this.host.requestUpdate();
   }
@@ -113,10 +120,7 @@ export class SearchParamsController implements ReactiveController {
     if (!this._router) return;
     const pathname = this._match?.pathname ?? "/";
     const hash = this._match?.hash ?? "";
-    const query: Record<string, string> = {};
-    for (const [k, v] of next.entries()) {
-      query[k] = v;
-    }
+    const query = parseQuery(next);
     void this._router.replace({ to: pathname, query, hash: hash || undefined });
   }
 }

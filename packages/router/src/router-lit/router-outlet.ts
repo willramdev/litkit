@@ -105,9 +105,10 @@ export class RouterOutlet extends LitElement {
     this._match = router.current;
     this._unsubscribe = router.subscribe((match) => {
       this._error = null;
-      const isNavigation = this._match !== match;
+      const isPathChange =
+        this._match !== null && match !== null && this._match.pathname !== match.pathname;
       this._match = match;
-      if (isNavigation && this.manageFocus) {
+      if (isPathChange && this.manageFocus) {
         this._pendingFocus = true;
       }
     });
@@ -117,20 +118,42 @@ export class RouterOutlet extends LitElement {
 
   override updated(changed: Map<string, unknown>): void {
     super.updated(changed);
-    if (this._pendingFocus) {
+    if (this._pendingFocus && this.hasRenderedTarget()) {
       this._pendingFocus = false;
       this.moveFocus();
     }
   }
 
-  private moveFocus(): void {
-    const el = this._renderedElement;
-    if (!el) return;
-
-    if (!el.hasAttribute("tabindex")) {
-      el.setAttribute("tabindex", "-1");
+  private hasRenderedTarget(): boolean {
+    const entry = this._match?.matched[this._depth];
+    if (!entry) return false;
+    if (entry.route.component) {
+      return Boolean(
+        this._renderedElement &&
+          this._renderedTagName === entry.route.component &&
+          this._renderedElement.isConnected,
+      );
     }
-    el.focus();
+    return Boolean(entry.route.render && this.firstElementChild);
+  }
+
+  private moveFocus(): void {
+    const root = this._renderedElement;
+    let target: HTMLElement | null = null;
+    if (root) {
+      target =
+        (root.querySelector('[data-route-focus]') as HTMLElement | null) ??
+        (root.shadowRoot?.querySelector('[data-route-focus]') as HTMLElement | null) ??
+        root;
+    } else {
+      target = this.firstElementChild as HTMLElement | null;
+    }
+    if (!target) return;
+
+    if (!target.hasAttribute("tabindex")) {
+      target.setAttribute("tabindex", "-1");
+    }
+    target.focus();
   }
 
   private computeDepth(): number {
@@ -168,6 +191,8 @@ export class RouterOutlet extends LitElement {
       const route = entry.route;
 
       if (route.render) {
+        this._renderedElement = null;
+        this._renderedTagName = null;
         return route.render(match);
       }
 
@@ -189,6 +214,8 @@ export class RouterOutlet extends LitElement {
     }
 
     if (!customElements.get(tagName)) {
+      this._renderedElement = null;
+      this._renderedTagName = null;
       if (route.load) {
         this.ensureRouteLoaded(route, entry);
         return nothing;
@@ -263,6 +290,14 @@ export class RouterOutlet extends LitElement {
 }
 
 define("router-outlet", RouterOutlet);
+
+/** Helper type for elements with injected route properties. */
+export interface RoutableElement {
+  route?: RouteMatch;
+  params?: Record<string, string>;
+  query?: Record<string, string | string[]>;
+  router?: Router;
+}
 
 declare global {
   interface HTMLElementTagNameMap {

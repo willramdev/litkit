@@ -1,5 +1,5 @@
 import { LitElement, css, html } from 'lit'
-import { customElement, property } from 'lit/decorators.js'
+import { property } from 'lit/decorators.js'
 import type { QueryClient } from '@tanstack/query-core'
 import { provide, type ContextProvider } from '@willramdev/kit/context'
 
@@ -12,10 +12,10 @@ import { createQueryClient } from './index.ts'
  * It provides under `queryClientContext`, so descendants can also read the
  * client with `consume(this, queryClientContext)` from `@willramdev/kit/context`.
  *
+ * @tag lit-query-client-provider
  * @prop {QueryClient} client - the QueryClient provided to descendants (defaults to createQueryClient())
  * @slot - default slot for the subtree that consumes the QueryClient
  */
-@customElement('lit-query-client-provider')
 export class LitQueryClientProvider extends LitElement {
   @property({ attribute: false })
   client: QueryClient = createQueryClient()
@@ -55,6 +55,10 @@ export class LitQueryClientProvider extends LitElement {
       display: contents;
     }
   `
+}
+
+if (!customElements.get('lit-query-client-provider')) {
+  customElements.define('lit-query-client-provider', LitQueryClientProvider)
 }
 
 declare global {

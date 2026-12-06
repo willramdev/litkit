@@ -33,6 +33,15 @@ const client = createQueryClient({
   defaultOptions: { queries: { staleTime: 15_000 } },
 })
 
+// DEVTOOLS harness (UAT test 2): gate the dynamic import behind Vite's
+// compile-time DEV flag so production builds do not emit orphaned
+// `@tanstack/query-devtools` chunks.
+if (import.meta.env.DEV) {
+  void import('@willramdev/devtools').then(({ attachQueryDevtools }) => {
+    attachQueryDevtools(client)
+  })
+}
+
 // Consumer: a raw LitElement (following demo.ts, which instantiates
 // QueryController directly rather than through KitElement's use()).
 class DataSurface extends LitElement {

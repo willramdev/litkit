@@ -129,7 +129,11 @@ class RouterImpl implements Router {
     if (exact) {
       return current.pathname === targetPath;
     }
-    return current.pathname.startsWith(targetPath);
+    if (targetPath === "/") {
+      return current.pathname === "/";
+    }
+    const norm = targetPath.endsWith("/") ? targetPath.slice(0, -1) : targetPath;
+    return current.pathname === norm || current.pathname.startsWith(norm + "/");
   }
 
   subscribe(callback: RouteChangeCallback): () => void {
@@ -190,20 +194,27 @@ class RouterImpl implements Router {
         continue;
       }
 
-      const enterResult = this.runGuardSync(
-        targetMatch?.route.beforeEnter,
-        targetMatch,
-        null,
-        targetMatch?.route,
-      );
-      if (enterResult.status === "pending") {
-        return { status: "pending" };
+      let guardRedirect: string | undefined;
+      for (const entry of targetMatch?.matched ?? []) {
+        const enterResult = this.runGuardSync(
+          entry.route.beforeEnter,
+          targetMatch,
+          null,
+          entry.route,
+        );
+        if (enterResult.status === "pending") {
+          return { status: "pending" };
+        }
+        if (enterResult.value === false) {
+          return { status: "resolved", match: null };
+        }
+        if (typeof enterResult.value === "string") {
+          guardRedirect = enterResult.value;
+          break;
+        }
       }
-      if (enterResult.value === false) {
-        return { status: "resolved", match: null };
-      }
-      if (typeof enterResult.value === "string") {
-        if (!this.applyInitialRedirect(enterResult.value, seenRedirects)) {
+      if (guardRedirect !== undefined) {
+        if (!this.applyInitialRedirect(guardRedirect, seenRedirects)) {
           return { status: "resolved", match: null };
         }
         targetMatch = this.resolveCurrentLocation();
@@ -308,30 +319,34 @@ class RouterImpl implements Router {
       return useReplace ? this.replace(beforeEachResult) : this.navigate(beforeEachResult);
     }
 
-    // 1. Run beforeLeave guard on current route
-    const leaveResult = await this.runGuard(
-      previous?.route.beforeLeave,
-      targetMatch,
-      previous,
-      previous?.route,
-    );
-    if (this.pendingNavId !== navId) return false; // stale
-    if (leaveResult === false) return false;
-    if (typeof leaveResult === "string") {
-      return useReplace ? this.replace(leaveResult) : this.navigate(leaveResult);
+    // 1. Run beforeLeave guards across leaving routes (child -> parent)
+    for (const leavingRoute of this.getLeavingRoutes(previous, targetMatch)) {
+      const leaveResult = await this.runGuard(
+        leavingRoute.beforeLeave,
+        targetMatch,
+        previous,
+        leavingRoute,
+      );
+      if (this.pendingNavId !== navId) return false; // stale
+      if (leaveResult === false) return false;
+      if (typeof leaveResult === "string") {
+        return useReplace ? this.replace(leaveResult) : this.navigate(leaveResult);
+      }
     }
 
-    // 2. Run beforeEnter guard on target route
-    const enterResult = await this.runGuard(
-      targetMatch?.route.beforeEnter,
-      targetMatch,
-      previous,
-      targetMatch?.route,
-    );
-    if (this.pendingNavId !== navId) return false; // stale
-    if (enterResult === false) return false;
-    if (typeof enterResult === "string") {
-      return useReplace ? this.replace(enterResult) : this.navigate(enterResult);
+    // 2. Run beforeEnter guards across entering routes (parent -> child)
+    for (const enteringRoute of this.getEnteringRoutes(previous, targetMatch)) {
+      const enterResult = await this.runGuard(
+        enteringRoute.beforeEnter,
+        targetMatch,
+        previous,
+        enteringRoute,
+      );
+      if (this.pendingNavId !== navId) return false; // stale
+      if (enterResult === false) return false;
+      if (typeof enterResult === "string") {
+        return useReplace ? this.replace(enterResult) : this.navigate(enterResult);
+      }
     }
 
     // 3. Run load() on all matched routes in the chain
@@ -404,36 +419,52 @@ class RouterImpl implements Router {
       previous,
     );
     if (this.pendingNavId !== navId) return;
-    if (beforeEachResult !== true) {
+    if (typeof beforeEachResult === "string") {
+      await this.replace(beforeEachResult);
+      return;
+    }
+    if (beforeEachResult === false) {
       this.restoreUrl(previous);
       return;
     }
 
-    // Run beforeLeave on current
-    const leaveResult = await this.runGuard(
-      previous?.route.beforeLeave,
-      newMatch,
-      previous,
-      previous?.route,
-    );
-    if (this.pendingNavId !== navId) return;
-    if (leaveResult !== true) {
-      // Guard blocked: push previous URL back to counteract browser navigation
-      this.restoreUrl(previous);
-      return;
+    // Run beforeLeave across leaving routes (child -> parent)
+    for (const leavingRoute of this.getLeavingRoutes(previous, newMatch)) {
+      const leaveResult = await this.runGuard(
+        leavingRoute.beforeLeave,
+        newMatch,
+        previous,
+        leavingRoute,
+      );
+      if (this.pendingNavId !== navId) return;
+      if (typeof leaveResult === "string") {
+        await this.replace(leaveResult);
+        return;
+      }
+      if (leaveResult === false) {
+        // Guard blocked: push previous URL back to counteract browser navigation
+        this.restoreUrl(previous);
+        return;
+      }
     }
 
-    // Run beforeEnter on target
-    const enterResult = await this.runGuard(
-      newMatch?.route.beforeEnter,
-      newMatch,
-      previous,
-      newMatch?.route,
-    );
-    if (this.pendingNavId !== navId) return;
-    if (enterResult !== true) {
-      this.restoreUrl(previous);
-      return;
+    // Run beforeEnter across entering routes (parent -> child)
+    for (const enteringRoute of this.getEnteringRoutes(previous, newMatch)) {
+      const enterResult = await this.runGuard(
+        enteringRoute.beforeEnter,
+        newMatch,
+        previous,
+        enteringRoute,
+      );
+      if (this.pendingNavId !== navId) return;
+      if (typeof enterResult === "string") {
+        await this.replace(enterResult);
+        return;
+      }
+      if (enterResult === false) {
+        this.restoreUrl(previous);
+        return;
+      }
     }
 
     // Run loaders
@@ -468,9 +499,61 @@ class RouterImpl implements Router {
   // Guards
   // =========================================================================
 
+  private getLeavingRoutes(
+    previous: RouteMatch | null,
+    target: RouteMatch | null,
+  ): RouteDefinition[] {
+    if (!previous) return [];
+    const targetRoutes = new Set(target?.matched.map((m) => m.route) ?? []);
+    const leaving: RouteDefinition[] = [];
+    for (let i = previous.matched.length - 1; i >= 0; i--) {
+      const route = previous.matched[i].route;
+      if (!targetRoutes.has(route)) {
+        leaving.push(route);
+      }
+    }
+    if (
+      target &&
+      previous.route === target.route &&
+      previous.pathname !== target.pathname &&
+      !leaving.includes(previous.route)
+    ) {
+      leaving.unshift(previous.route);
+    }
+    return leaving;
+  }
+
+  private getEnteringRoutes(
+    previous: RouteMatch | null,
+    target: RouteMatch | null,
+  ): RouteDefinition[] {
+    if (!target) return [];
+    const previousRoutes = new Set(previous?.matched.map((m) => m.route) ?? []);
+    const entering: RouteDefinition[] = [];
+    for (const entry of target.matched) {
+      if (!previousRoutes.has(entry.route)) {
+        entering.push(entry.route);
+      }
+    }
+    if (
+      previous &&
+      previous.route === target.route &&
+      previous.pathname !== target.pathname &&
+      !entering.includes(target.route)
+    ) {
+      entering.push(target.route);
+    }
+    return entering;
+  }
+
   private needsAsyncPipeline(target: RouteMatch | null, current: RouteMatch | null): boolean {
     if (this._beforeEach) return true;
     if (current?.route.beforeLeave) return true;
+    if (current) {
+      for (const entry of current.matched) {
+        if (entry.route.beforeLeave) return true;
+      }
+    }
     if (target?.route.beforeEnter) return true;
     if (target) {
       for (const entry of target.matched) {

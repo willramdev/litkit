@@ -121,4 +121,46 @@ describe('MutationController', () => {
     ctrl.hostDisconnected();
     cleanup(host);
   });
+
+  it('re-mounts the client on reconnect and balances mount/unmount', () => {
+    const client = new QueryClient();
+    const mountSpy = vi.spyOn(client, 'mount');
+    const unmountSpy = vi.spyOn(client, 'unmount');
+    const host = createMockHost();
+    const ctrl = new MutationController(
+      host,
+      { mutationFn: async () => 'ok' },
+      { client },
+    );
+
+    ctrl.hostConnected();
+    expect(mountSpy).toHaveBeenCalledTimes(1);
+
+    ctrl.hostDisconnected();
+    expect(unmountSpy).toHaveBeenCalledTimes(1);
+
+    ctrl.hostConnected();
+    expect(mountSpy).toHaveBeenCalledTimes(2);
+
+    ctrl.hostDisconnected();
+    expect(unmountSpy).toHaveBeenCalledTimes(2);
+
+    cleanup(host);
+  });
+
+  it('does not mount the client before connect', () => {
+    const client = new QueryClient();
+    const mountSpy = vi.spyOn(client, 'mount');
+    const host = createMockHost();
+    const ctrl = new MutationController(
+      host,
+      { mutationFn: async () => 'ok' },
+      { client },
+    );
+
+    void ctrl.result;
+    expect(mountSpy).not.toHaveBeenCalled();
+
+    cleanup(host);
+  });
 });

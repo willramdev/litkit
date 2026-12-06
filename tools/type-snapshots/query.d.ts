@@ -81,6 +81,7 @@ export declare function attachQueryClientProvider(target: EventTarget, getClient
  * It provides under `queryClientContext`, so descendants can also read the
  * client with `consume(this, queryClientContext)` from `@willramdev/kit/context`.
  *
+ * @tag lit-query-client-provider
  * @prop {QueryClient} client - the QueryClient provided to descendants (defaults to createQueryClient())
  * @slot - default slot for the subtree that consumes the QueryClient
  */

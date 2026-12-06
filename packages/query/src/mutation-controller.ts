@@ -43,6 +43,8 @@ export class MutationController<
   #result?: MutationObserverResult<TData, TError, TVariables, TOnMutateResult>
   #unsubscribe?: () => void
   #connected = false
+  /** The client we currently hold a `mount()` reference on, if any. */
+  #mountedClient?: QueryClient
 
   constructor(
     host: MutationControllerHost,
@@ -70,7 +72,9 @@ export class MutationController<
     TVariables,
     TOnMutateResult
   > {
-    this.#syncObserver()
+    if (!this.#observer) {
+      this.#syncObserver()
+    }
 
     if (!this.#observer) {
       throw new Error(MISSING_QUERY_CLIENT_MESSAGE)
@@ -85,7 +89,9 @@ export class MutationController<
     TVariables,
     TOnMutateResult
   > {
-    this.#syncObserver()
+    if (!this.#result) {
+      this.#syncObserver()
+    }
 
     if (!this.#result) {
       throw new Error(MISSING_QUERY_CLIENT_MESSAGE)
@@ -107,10 +113,7 @@ export class MutationController<
   hostDisconnected(): void {
     this.#connected = false
     this.#unsubscribeObserver()
-
-    if (this.#client) {
-      this.#client.unmount()
-    }
+    this.#unmountClient()
   }
 
   setOptions(
@@ -137,6 +140,10 @@ export class MutationController<
     const client = this.#resolveClient()
     const options = this.#readOptions()
 
+    if (this.#connected) {
+      this.#mountClient(client)
+    }
+
     if (this.#observer && this.#client === client) {
       this.#observer.setOptions(options)
       this.#result = this.#observer.getCurrentResult()
@@ -145,11 +152,6 @@ export class MutationController<
 
     this.#unsubscribeObserver()
 
-    if (this.#client && this.#client !== client) {
-      this.#client.unmount()
-    }
-
-    client.mount()
     this.#client = client
     this.#observer = new MutationObserver(client, options)
     this.#result = this.#observer.getCurrentResult()
@@ -157,6 +159,20 @@ export class MutationController<
     if (this.#connected) {
       this.#subscribe()
     }
+  }
+
+  #mountClient(client: QueryClient): void {
+    if (this.#mountedClient === client) {
+      return
+    }
+    this.#mountedClient?.unmount()
+    client.mount()
+    this.#mountedClient = client
+  }
+
+  #unmountClient(): void {
+    this.#mountedClient?.unmount()
+    this.#mountedClient = undefined
   }
 
   #subscribe(): void {

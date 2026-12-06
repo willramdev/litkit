@@ -12,6 +12,7 @@ dist
 dist-ssr
 coverage
 tools/doc-check/.snippets/
+examples/no-build/vendor/
 # TypeDoc build output (rebuilt in docs.yml)
 /docs
 *.local

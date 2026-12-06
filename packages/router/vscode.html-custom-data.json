@@ -4,7 +4,7 @@
   "tags": [
     {
       "name": "router-link",
-      "description": "`<router-link>` renders an `<a>` element with client-side navigation.\n\nUsage:\n  html`<router-link .router=${router} to=\"/users\">Users</router-link>`\n  html`<router-link .router=${router} to=\"/users/42\" replace>User</router-link>`\n\nActive class behavior:\n  - `activeClass` is added when the resolved path is a prefix of the current route\n  - `exactActiveClass` is added when the resolved path exactly matches\n\nBrowser-native behavior is preserved:\n  - ctrl/cmd+click opens in new tab\n  - middle-click opens in new tab\n---\n\n\n### **Slots:**\n - _default_ - Default slot for the link's visible content",
+      "description": "`<router-link>` renders an `<a>` element with client-side navigation.\n\nUsage:\n  html`<router-link .router=${router} to=\"/users\">Users</router-link>`\n  html`<router-link .router=${router} to=\"/users/42\" replace>User</router-link>`\n\nActive class behavior:\n  - `activeClass` is added when the resolved path is a prefix of the current route\n  - `exactActiveClass` is added when the resolved path exactly matches\n\nBrowser-native behavior is preserved:\n  - ctrl/cmd+click opens in new tab\n  - middle-click opens in new tab\n---\n\n\n### **Slots:**\n - _default_ - Default slot for the link's visible content\n\n### **CSS Parts:**\n - **link** - The inner anchor element",
       "attributes": [
         {
           "name": "to",

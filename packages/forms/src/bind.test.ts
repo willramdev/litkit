@@ -152,5 +152,31 @@ describe('bind', () => {
 
     form.hostDisconnected();
   });
+
+  it('re-attaches input listeners on reconnect without duplicating them', () => {
+    const host = createMockHost();
+    const form = createForm(host as any, {
+      initialValues: { name: 'Alice' },
+    });
+    form.hostConnected();
+
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const part = render(html`<test-bind-value ${bind(form, 'name')}></test-bind-value>`, container);
+    const el = container.querySelector('test-bind-value') as TestValueElement;
+
+    part.setConnected(false);
+    part.setConnected(true);
+
+    const fieldSpy = vi.spyOn(form.field('name'), 'setValue');
+    el.value = 'Charlie';
+    el.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+
+    expect(form.value.name).toBe('Charlie');
+    expect(fieldSpy).toHaveBeenCalledTimes(1);
+
+    container.remove();
+    form.hostDisconnected();
+  });
 });
 

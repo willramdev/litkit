@@ -24,6 +24,7 @@ const DEFAULT_EXACT_ACTIVE_CLASS = "exact-active";
  *   - middle-click opens in new tab
  *
  * @tag router-link
+ * @csspart link - The inner anchor element
  * @slot - Default slot for the link's visible content
  */
 export class RouterLink extends LitElement {
@@ -150,6 +151,7 @@ export class RouterLink extends LitElement {
     if (isExact) classes.push(this.exactActiveClass);
 
     return html`<a
+      part="link"
       href=${this._href}
       class=${classes.length ? classes.join(" ") : nothing}
       @click=${this.handleClick}

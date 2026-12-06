@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createStore } from './store.ts';
-import { StoreSliceController } from './store-slice.ts';
+import { storeSlice, StoreSliceController } from './store-slice.ts';
 
 function createMockHost() {
   return {
@@ -108,6 +108,38 @@ describe('StoreSliceController', () => {
 
     // Without custom equality, new array reference triggers update
     store.set({ items: [1, 2, 3] });
+    expect(host.requestUpdate).toHaveBeenCalledOnce();
+  });
+
+  it('re-syncs value on reconnect when store mutated while disconnected', () => {
+    const store = createStore({ count: 0 });
+    const host = createMockHost();
+    const ctrl = new StoreSliceController(host, store, (s) => s.count);
+
+    ctrl.hostConnected();
+    ctrl.hostDisconnected();
+
+    store.set({ count: 7 });
+    expect(host.requestUpdate).not.toHaveBeenCalled();
+
+    ctrl.hostConnected();
+    expect(ctrl.value).toBe(7);
+    expect(host.requestUpdate).toHaveBeenCalledOnce();
+  });
+
+  it('supports factory overload storeSlice(store, selector)(host)', () => {
+    const store = createStore({ count: 3 });
+    const host = createMockHost();
+    const factory = storeSlice(store, (s) => s.count);
+    const ctrl = factory(host);
+
+    expect(ctrl).toBeInstanceOf(StoreSliceController);
+    expect(ctrl.value).toBe(3);
+    expect(host.addController).toHaveBeenCalledWith(ctrl);
+
+    ctrl.hostConnected();
+    store.set({ count: 9 });
+    expect(ctrl.value).toBe(9);
     expect(host.requestUpdate).toHaveBeenCalledOnce();
   });
 });

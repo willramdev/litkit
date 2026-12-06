@@ -251,6 +251,19 @@ describe("Router", () => {
       router = createRouter({ routes });
       expect(router.isActive("/users")).toBe(true);
     });
+
+    it("enforces segment boundaries for non-exact prefix matches", () => {
+      setLocation("/users");
+      router = createRouter({ routes });
+      expect(router.isActive("/")).toBe(false);
+      expect(router.isActive("/user")).toBe(false);
+      expect(router.isActive("/users")).toBe(true);
+
+      setLocation("/");
+      router.dispose();
+      router = createRouter({ routes });
+      expect(router.isActive("/")).toBe(true);
+    });
   });
 
   describe("basePath", () => {
@@ -600,6 +613,139 @@ describe("Router", () => {
       expect(router.current!.name).toBe("home");
       expect(onError).toHaveBeenCalledOnce();
       expect(onError.mock.calls[0][0].type).toBe("guard");
+    });
+
+    it("runs parent beforeEnter before child beforeEnter on navigate and initial load", async () => {
+      const order: string[] = [];
+      let allowAdmin = false;
+      const nestedRoutes = defineRoutes(
+        [
+          { path: "/", name: "home", component: "home-page" },
+          { path: "/login", name: "login", component: "login-page" },
+          {
+            path: "/admin",
+            name: "admin",
+            component: "admin-layout",
+            beforeEnter: () => {
+              order.push("parent:enter");
+              return allowAdmin ? true : "/login";
+            },
+            children: [
+              {
+                path: "users",
+                name: "admin-users",
+                component: "admin-users",
+                beforeEnter: () => {
+                  order.push("child:enter");
+                  return true;
+                },
+              },
+            ],
+          },
+        ],
+        factory,
+      );
+
+      // Initial load blocked/redirected by parent guard
+      setLocation("/admin/users");
+      router = createRouter({ routes: nestedRoutes });
+      expect(router.current!.name).toBe("login");
+      expect(order).toEqual(["parent:enter"]);
+
+      // Navigating when allowed runs parent then child
+      order.length = 0;
+      allowAdmin = true;
+      await router.navigate("/admin/users");
+      expect(router.current!.name).toBe("admin-users");
+      expect(order).toEqual(["parent:enter", "child:enter"]);
+    });
+
+    it("does not re-run shared parent guards between sibling children, and runs child then parent beforeLeave when exiting", async () => {
+      const order: string[] = [];
+      const nestedRoutes = defineRoutes(
+        [
+          { path: "/", name: "home", component: "home-page" },
+          {
+            path: "/admin",
+            name: "admin",
+            component: "admin-layout",
+            beforeEnter: () => {
+              order.push("parent:enter");
+              return true;
+            },
+            beforeLeave: () => {
+              order.push("parent:leave");
+              return true;
+            },
+            children: [
+              {
+                path: "a",
+                name: "admin-a",
+                component: "admin-a",
+                beforeEnter: () => {
+                  order.push("a:enter");
+                  return true;
+                },
+                beforeLeave: () => {
+                  order.push("a:leave");
+                  return true;
+                },
+              },
+              {
+                path: "b",
+                name: "admin-b",
+                component: "admin-b",
+                beforeEnter: () => {
+                  order.push("b:enter");
+                  return true;
+                },
+              },
+            ],
+          },
+        ],
+        factory,
+      );
+
+      router = createRouter({ routes: nestedRoutes });
+      await router.navigate("/admin/a");
+      expect(order).toEqual(["parent:enter", "a:enter"]);
+
+      order.length = 0;
+      await router.navigate("/admin/b");
+      expect(order).toEqual(["a:leave", "b:enter"]);
+
+      order.length = 0;
+      await router.navigate("/");
+      expect(order).toEqual(["parent:leave"]);
+    });
+
+    it("honors guard redirect strings on popstate via replace()", async () => {
+      let allowProtected = true;
+      const guardedRoutes = defineRoutes(
+        [
+          { path: "/", name: "home", component: "home-page" },
+          { path: "/login", name: "login", component: "login-page" },
+          {
+            path: "/protected",
+            name: "protected",
+            component: "protected-page",
+            beforeEnter: () => (allowProtected ? true : "/login"),
+          },
+        ],
+        factory,
+      );
+
+      router = createRouter({ routes: guardedRoutes });
+      await router.navigate("/protected");
+      await router.navigate("/");
+      expect(router.current!.name).toBe("home");
+
+      allowProtected = false;
+      window.history.back();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      expect(router.current!.name).toBe("login");
+      expect(window.location.pathname).toBe("/login");
     });
   });
 

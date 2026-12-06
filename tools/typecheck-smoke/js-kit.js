@@ -17,10 +17,11 @@ import {
   KitElement,
   computed,
   persistedState,
-  queryState,
+  listen,
+  mediaQuery,
 } from "@willramdev/kit";
 
-// computed/persistedState/queryState take a `ReactiveElement` host. A
+// computed/persistedState take a `ReactiveElement` host. A
 // KitElement instance satisfies that at the type level; this file is never
 // executed, so the element is never actually constructed at runtime.
 const host = new KitElement();
@@ -41,6 +42,9 @@ void withDeps;
 const count = persistedState(host, "k", { default: 0 });
 void count;
 
-// queryState infers T = string from options.default.
-const q = queryState(host, "q", { default: "" });
-void q;
+// listen / mediaQuery factories infer controller types without explicit generics.
+const listener = host.use(listen("window", "resize", () => {}));
+void listener;
+
+const mq = host.use(mediaQuery("(max-width: 768px)"));
+void mq;

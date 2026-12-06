@@ -40,10 +40,15 @@ export class StoreSliceController<T, S> implements ReactiveController {
   }
 
   hostConnected(): void {
+    const next = this._selector(this._store.get());
+    if (!this._equal(next, this._value)) {
+      this._value = next;
+      this.host.requestUpdate();
+    }
     this._unsubscribe = this._store.subscribe((state) => {
-      const next = this._selector(state);
-      if (!this._equal(next, this._value)) {
-        this._value = next;
+      const updated = this._selector(state);
+      if (!this._equal(updated, this._value)) {
+        this._value = updated;
         this.host.requestUpdate();
       }
     });
@@ -61,6 +66,37 @@ export function storeSlice<T, S>(
   store: ReadableStore<T>,
   selector: (state: T) => S,
   options?: StoreSliceOptions<S>,
-): StoreSliceController<T, S> {
-  return new StoreSliceController(host, store, selector, options);
+): StoreSliceController<T, S>;
+/** Controller factory — creates a `StoreSliceController` bound to the host (for use with `this.use(...)`). */
+export function storeSlice<T, S>(
+  store: ReadableStore<T>,
+  selector: (state: T) => S,
+  options?: StoreSliceOptions<S>,
+): (host: ReactiveControllerHost) => StoreSliceController<T, S>;
+export function storeSlice<T, S>(
+  hostOrStore: ReactiveControllerHost | ReadableStore<T>,
+  storeOrSelector: ReadableStore<T> | ((state: T) => S),
+  selectorOrOptions?: ((state: T) => S) | StoreSliceOptions<S>,
+  maybeOptions?: StoreSliceOptions<S>,
+):
+  | StoreSliceController<T, S>
+  | ((host: ReactiveControllerHost) => StoreSliceController<T, S>) {
+  if (
+    typeof hostOrStore === 'object' &&
+    hostOrStore !== null &&
+    'addController' in hostOrStore
+  ) {
+    return new StoreSliceController(
+      hostOrStore,
+      storeOrSelector as ReadableStore<T>,
+      selectorOrOptions as (state: T) => S,
+      maybeOptions,
+    );
+  }
+
+  const store = hostOrStore as ReadableStore<T>;
+  const selector = storeOrSelector as (state: T) => S;
+  const options = selectorOrOptions as StoreSliceOptions<S> | undefined;
+  return (host: ReactiveControllerHost) =>
+    new StoreSliceController(host, store, selector, options);
 }

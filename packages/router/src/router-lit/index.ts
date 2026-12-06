@@ -4,6 +4,7 @@ import { RouteController } from "./route-controller.ts";
 import { SearchParamsController } from "./search-params-controller.ts";
 
 export { RouterOutlet } from "./router-outlet.ts";
+export type { RoutableElement } from "./router-outlet.ts";
 export { RouterProvider } from "./router-provider.ts";
 export { RouterLink } from "./router-link.ts";
 export { link } from "./link.ts";
@@ -17,8 +18,6 @@ export {
   attachRouterProvider,
 } from "./router-context.ts";
 export type { RouterContext } from "./router-context.ts";
-export { route } from "./route-decorator.ts";
-export type { RoutableElement } from "./route-decorator.ts";
 
 /** Controller factory — creates a `RouteController` bound to the host. */
 export function routeState(router?: Router) {

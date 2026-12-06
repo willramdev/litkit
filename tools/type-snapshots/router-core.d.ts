@@ -181,7 +181,7 @@ export declare function buildPath(pattern: string, params?: Record<string, strin
  */
 export declare function joinPaths(base: string, path: string): string;
 /**
- * Strip a base path prefix from a pathname.
+ * Strip a base path prefix from a pathname (case-insensitive on segment boundaries).
  */
 export declare function stripBasePath(pathname: string, basePath: string): string;
 /**

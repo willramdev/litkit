@@ -12,11 +12,11 @@ npm install @willramdev/kit lit
 
 ## Quickstart
 
-> **TypeScript config:** the kit decorators (`@bind`, `@watch`, `@debounce`, `@throttle`) require `experimentalDecorators: true` and `useDefineForClassFields: false` in your `tsconfig.json` — the same settings this repo compiles under. Without them, decorated methods will not type-check or bind correctly.
+> **Plain JavaScript note:** when declaring properties with `KitElement.props(...)` in plain ES2022+ JavaScript, assign default values inside `constructor()` rather than class field initializers (class fields overwrite prototype getters/setters).
 
 <!-- doc-check -->
 ```ts
-import { KitElement, define, computed, watch, bind } from '@willramdev/kit';
+import { KitElement, define, computed } from '@willramdev/kit';
 import { html } from 'lit';
 
 class MyCounter extends KitElement {
@@ -27,23 +27,19 @@ class MyCounter extends KitElement {
   declare count: number;
   declare label: string;
 
+  constructor() {
+    super();
+    this.count = 0;
+    this.label = 'Count';
+  }
+
   doubled = computed(this, () => [this.count] as const, ([c]) => c * 2);
 
   render() {
     return html`
       <span>${this.label}: ${this.count} (doubled: ${this.doubled.value})</span>
-      <button @click=${this.increment}>+1</button>
+      <button @click=${() => { this.count++; }}>+1</button>
     `;
-  }
-
-  @bind()
-  increment() {
-    this.count++;
-  }
-
-  @watch('count')
-  onCountChanged(value: number, old: number) {
-    console.log(`count: ${old} -> ${value}`);
   }
 }
 
@@ -58,11 +54,16 @@ Base class extending `LitElement` with ergonomic additions.
 
 #### `static props(defs)`
 
-Register reactive properties. Accepts shorthand constructors (`String`, `Number`, etc.) or full Lit `PropertyDeclaration` objects.
+Register reactive properties. Accepts shorthand constructors (`String`, `Number`, etc.) or full Lit `PropertyDeclaration` objects. Assign defaults in `constructor()` when writing plain JS.
 
 ```ts
 class MyEl extends KitElement {
   static { this.props({ name: String, open: prop.boolean({ reflect: true }) }); }
+  constructor() {
+    super();
+    this.name = '';
+    this.open = false;
+  }
 }
 // Or after class definition:
 MyEl.props({ name: String });
@@ -121,68 +122,6 @@ total = computed(
 this.total.value; // number
 ```
 
-### @watch(...propNames)
-
-Call a method when reactive properties change. Called during `updated()`.
-
-```ts
-@watch('query')
-onQueryChanged(newVal: string, oldVal: string) {
-  this.performSearch(newVal);
-}
-```
-
-### @bind()
-
-Auto-bind a method to its instance. The bound function is cached on first access.
-
-```ts
-@bind()
-handleClick() { /* `this` is always the instance */ }
-```
-
-### @debounce(ms)
-
-Debounce a method — delays invocation until `ms` milliseconds after the last call.
-
-```ts
-@debounce(300)
-handleInput() { this.performSearch(this.query); }
-```
-
-### @throttle(ms)
-
-Throttle a method — fires immediately, then at most once per `ms` milliseconds.
-
-```ts
-@throttle(100)
-handleScroll() { this.updatePosition(); }
-```
-
-### @clickOutside
-
-Call the decorated method when a pointer event occurs outside the host element.
-
-```ts
-@clickOutside
-close() { this.open = false; }
-```
-
-### @listen(target, event, options?)
-
-Call the decorated method when the specified event fires. Automatically cleaned up on disconnect.
-
-```ts
-@listen('window', 'resize')
-onResize(e: Event) { /* ... */ }
-
-@listen('document', 'keydown')
-onKeydown(e: Event) { /* ... */ }
-
-@listen('window', 'scroll', { passive: true })
-onScroll(e: Event) { /* ... */ }
-```
-
 ### emit(el, name, detail?, options?)
 
 Standalone function version of `KitElement.emit()`.
@@ -198,18 +137,18 @@ Idempotent `customElements.define` — safe to call multiple times.
 
 ### Controllers
 
-All controllers are factory functions compatible with `this.use()`.
+All controllers are exported both as classes for direct instantiation on any `LitElement` (`new ListenController(this, ...)`) and as factory functions compatible with `this.use()`.
 
-#### `listen(target, event, handler, options?)`
+#### `listen(target, event, handler, options?)` / `ListenController`
 
-Manages an event listener with automatic cleanup. Also works as a [method decorator](#listentarget-event-options).
+Manages an event listener with automatic cleanup.
 
 ```ts
 this.use(listen('window', 'resize', this.onResize));
 this.use(listen(document, 'keydown', this.onKey));
 ```
 
-#### `mediaQuery(query)`
+#### `mediaQuery(query)` / `MediaQueryController`
 
 Reactive `matchMedia`. Exposes `.matches`.
 
@@ -218,32 +157,23 @@ mobile = this.use(mediaQuery('(max-width: 768px)'));
 // this.mobile.matches → boolean
 ```
 
-#### `resizeObserver(callback?, options?)`
+#### `resizeObserver(callback?, options?)` / `ResizeObserverController`
 
 Observes the host element's size. Exposes `.entries` and `.contentRect`.
 
-#### `intersectionObserver(callback?, options?)`
+#### `intersectionObserver(callback?, options?)` / `IntersectionObserverController`
 
 Observes the host element's intersection. Exposes `.isIntersecting` and `.entry`.
 
-#### `clickOutside(callback)`
+#### `clickOutside(callback)` / `ClickOutsideController`
 
-Calls `callback` when a pointer event occurs outside the host element. Uses `composedPath()` for shadow DOM compatibility. Also works as a [method decorator](#clickoutside-1).
+Calls `callback` when a pointer event occurs outside the host element. Uses `composedPath()` for shadow DOM compatibility.
 
 ### State Helpers
 
-#### `queryState(host, param, options)`
+#### `persistedState(host, key, options)` / `PersistedStateController`
 
-Syncs a reactive value with a URL query parameter. Responds to `popstate` events.
-
-```ts
-page = queryState(this, 'page', { default: 1, parse: Number });
-// this.page.value → reads/writes ?page=N
-```
-
-#### `persistedState(host, key, options)`
-
-Syncs a reactive value with `localStorage` (or custom storage). Responds to `storage` events.
+Syncs a reactive value with `localStorage` (or custom storage). Responds to cross-tab `storage` events. For URL query parameter state, use `SearchParamsController` from `@willramdev/router`.
 
 ```ts
 theme = persistedState(this, 'theme', { default: 'system' });

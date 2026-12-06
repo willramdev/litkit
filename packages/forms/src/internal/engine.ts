@@ -145,6 +145,8 @@ export class FormEngine<T extends Record<string, unknown>> {
   // -- Form operations ------------------------------------------------------
 
   async handleSubmit(): Promise<void> {
+    this._serverErrors.delete('_form');
+    this._serverErrors.delete('');
     await this._form.handleSubmit();
   }
 
@@ -293,9 +295,16 @@ export class FormEngine<T extends Record<string, unknown>> {
 
   /** Errors returned by form-level validators (not per-field). */
   getFormErrors(): string[] {
-    return (this._form.state.errors ?? []).filter(
+    const validationErrors = (this._form.state.errors ?? []).filter(
       (e: unknown): e is string => typeof e === 'string',
     );
+    const serverErrors = [
+      ...(this._serverErrors.get('_form') ?? []),
+      ...(this._serverErrors.get('') ?? []),
+    ];
+    return serverErrors.length > 0
+      ? [...validationErrors, ...serverErrors]
+      : validationErrors;
   }
 
   // -- Aggregate errors (across all registered fields) ----------------------
@@ -303,13 +312,14 @@ export class FormEngine<T extends Record<string, unknown>> {
   getAllFieldErrors(): Record<string, string[]> {
     const result: Record<string, string[]> = {};
     for (const [path] of this._fields) {
-      if (this._destroyed.has(path)) continue;
+      if (this._destroyed.has(path) || path === '_form' || path === '') continue;
       const errors = this.getFieldErrors(path);
       if (errors.length > 0) {
         result[path] = errors;
       }
     }
     for (const [path, errors] of this._serverErrors) {
+      if (path === '_form' || path === '') continue;
       if (!result[path] && !this._destroyed.has(path) && errors.length > 0) {
         result[path] = errors;
       }

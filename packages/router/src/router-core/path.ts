@@ -40,14 +40,16 @@ export function joinPaths(base: string, path: string): string {
 }
 
 /**
- * Strip a base path prefix from a pathname.
+ * Strip a base path prefix from a pathname (case-insensitive on segment boundaries).
  */
 export function stripBasePath(pathname: string, basePath: string): string {
   if (!basePath || basePath === "/") return pathname;
   const normalized = basePath.endsWith("/") ? basePath.slice(0, -1) : basePath;
-  if (pathname.startsWith(normalized)) {
+  if (pathname.toLowerCase().startsWith(normalized.toLowerCase())) {
     const rest = pathname.slice(normalized.length);
-    return rest === "" ? "/" : rest;
+    if (rest === "" || rest.startsWith("/")) {
+      return rest === "" ? "/" : rest;
+    }
   }
   return pathname;
 }

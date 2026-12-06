@@ -27,6 +27,7 @@ class BindDirective extends AsyncDirective {
   private _element: Element | null = null;
   private _form: FormInstance<any> | null = null;
   private _path = '';
+  private _options: BindOptions | undefined = undefined;
   private _listeners: Array<[string, EventListener]> = [];
 
   constructor(partInfo: PartInfo) {
@@ -51,7 +52,10 @@ class BindDirective extends AsyncDirective {
       this._element = element;
       this._form = form;
       this._path = path;
+      this._options = options;
       this._attach(element, form, path, options);
+    } else {
+      this._options = options;
     }
 
     this._sync(element, form, path, options);
@@ -229,7 +233,9 @@ class BindDirective extends AsyncDirective {
   }
 
   override reconnected(): void {
-    // Re-attach will happen on next update() call
+    if (this._element && this._form && this._listeners.length === 0) {
+      this._attach(this._element, this._form, this._path, this._options);
+    }
   }
 }
 

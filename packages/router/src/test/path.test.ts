@@ -69,4 +69,13 @@ describe("stripBasePath", () => {
   it("returns path unchanged when no match", () => {
     expect(stripBasePath("/other/path", "/app")).toBe("/other/path");
   });
+
+  it("matches mixed-case IIS virtual directories case-insensitively", () => {
+    expect(stripBasePath("/APP/users", "/app")).toBe("/users");
+    expect(stripBasePath("/APP", "/app")).toBe("/");
+  });
+
+  it("does not strip sibling prefixes without a segment boundary", () => {
+    expect(stripBasePath("/app-admin/users", "/app")).toBe("/app-admin/users");
+  });
 });

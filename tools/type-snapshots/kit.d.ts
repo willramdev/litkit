@@ -1,4 +1,4 @@
-import { LitElement, PropertyDeclaration, PropertyValues, ReactiveController, ReactiveElement } from 'lit';
+import { LitElement, PropertyDeclaration, ReactiveController, ReactiveElement } from 'lit';
 
 /** Factory function that creates a controller when given a host. Compatible with `KitElement.use()`. */
 export type ControllerFactory<T extends ReactiveController> = (host: ReactiveElement) => T;
@@ -7,8 +7,12 @@ export declare class KitElement extends LitElement {
 	 * Register reactive properties using Lit-compatible declarations.
 	 * Accepts shorthand types (String, Number, etc.) or full PropertyDeclaration objects.
 	 *
+	 * In plain ES2022+ JavaScript, assign default values inside `constructor()`
+	 * rather than class field initializers (class fields overwrite prototype accessors).
+	 *
 	 * Usage in a static block:
 	 *   static { this.props({ title: String, open: prop.boolean({ reflect: true }) }); }
+	 *   constructor() { super(); this.title = ''; this.open = false; }
 	 *
 	 * Usage after class definition:
 	 *   MyElement.props({ title: String });
@@ -18,8 +22,6 @@ export declare class KitElement extends LitElement {
 	use<T extends ReactiveController>(controllerOrFactory: T | ControllerFactory<T>): T;
 	/** Dispatch a `CustomEvent` with `bubbles: true` and `composed: true` by default. */
 	emit(name: string, detail?: unknown, options?: Partial<CustomEventInit>): boolean;
-	updated(changedProps: PropertyValues): void;
-	private _processWatchers;
 }
 export type PropOptions = Omit<PropertyDeclaration, "type" | "state">;
 /** Helpers for creating Lit `PropertyDeclaration` objects with ergonomic shorthand. */
@@ -59,36 +61,6 @@ export declare class ComputedController<T> implements ReactiveController {
 export declare function computed<T>(host: ReactiveElement, compute: () => T): ComputedController<T>;
 /** Memoized derived state that only recomputes when deps change (referential equality). Access via `.value`. */
 export declare function computed<D extends readonly unknown[], T>(host: ReactiveElement, deps: () => D, compute: (deps: D) => T): ComputedController<T>;
-/** Decorator that calls the method when any of the specified reactive properties change. */
-export declare function watch(...propNames: string[]): (proto: object, methodName: string) => void;
-/** Decorator that auto-binds a method to its instance. The bound function is cached on first access. */
-export declare function bind(): (_target: object, propertyKey: string, descriptor: PropertyDescriptor) => PropertyDescriptor;
-/** Method decorator that debounces invocations by `ms` milliseconds. */
-export declare function debounce(ms: number): (_target: object, _propertyKey: string, descriptor: PropertyDescriptor) => void;
-/** Method decorator that throttles invocations to at most once per `ms` milliseconds. */
-export declare function throttle(ms: number): (_target: object, _propertyKey: string, descriptor: PropertyDescriptor) => void;
-export interface QueryStateOptions<T> {
-	default: T;
-	parse?: (raw: string) => T;
-	serialize?: (value: T) => string;
-}
-export declare class QueryStateController<T> implements ReactiveController {
-	host: ReactiveElement;
-	param: string;
-	options: QueryStateOptions<T>;
-	private _value;
-	constructor(host: ReactiveElement, param: string, options: QueryStateOptions<T>);
-	get value(): T;
-	set value(v: T);
-	hostConnected(): void;
-	hostDisconnected(): void;
-	private read;
-	private write;
-	private serialize;
-	private onPopState;
-}
-/** Syncs a reactive value with a URL query parameter. Responds to `popstate` events. */
-export declare function queryState<T>(host: ReactiveElement, param: string, options: QueryStateOptions<T>): QueryStateController<T>;
 export interface PersistedStateOptions<T> {
 	default: T;
 	storage?: Storage;
@@ -125,8 +97,6 @@ export declare class ListenController implements ReactiveController {
 }
 /** Controller factory that manages an event listener with automatic cleanup on disconnect. */
 export declare function listen(target: EventTargetRef, event: string, handler: EventListenerOrEventListenerObject, options?: AddEventListenerOptions): ControllerFactory<ListenController>;
-/** Method decorator that manages an event listener with automatic cleanup on disconnect. */
-export declare function listen(target: EventTargetRef, event: string, options?: AddEventListenerOptions): (proto: object, propertyKey: string, descriptor: PropertyDescriptor) => void;
 export declare class MediaQueryController implements ReactiveController {
 	host: ReactiveElement;
 	mql: MediaQueryList;
@@ -174,8 +144,6 @@ export declare class ClickOutsideController implements ReactiveController {
 }
 /** Controller factory that calls `callback` when a pointer event occurs outside the host element. */
 export declare function clickOutside(callback: () => void): ControllerFactory<ClickOutsideController>;
-/** Method decorator — calls the decorated method when a pointer event occurs outside the host element. */
-export declare function clickOutside(target: object, propertyKey: string, descriptor: PropertyDescriptor): void;
 /**
  * Public types for kit context. Framework-neutral: no Lit imports, not even
  * type-only ones, so the `@willramdev/kit/context` entry is usable without Lit.

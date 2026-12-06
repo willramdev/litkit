@@ -65,6 +65,5 @@ export {
   LIT_ROUTER_REQUEST,
   requestRouter,
   attachRouterProvider,
-  route,
   type RoutableElement,
 } from "./router-lit/index.ts";

@@ -259,6 +259,7 @@ declare class BindDirective extends AsyncDirective {
 	private _element;
 	private _form;
 	private _path;
+	private _options;
 	private _listeners;
 	constructor(partInfo: PartInfo);
 	render(..._args: unknown[]): symbol;
@@ -331,6 +332,7 @@ export declare function attachFormProvider(target: EventTarget, getForm: () => F
  * It provides under `formContext`, so custom controls can also read the form
  * with `consume(this, formContext)` from `@willramdev/kit/context`.
  *
+ * @tag lit-form
  * @attr {boolean} native-validation - keep native browser form validation on (default false)
  * @prop {FormInstance} form - the FormInstance driving submit/reset
  * @slot - default slot wrapping the user-authored `<form>`

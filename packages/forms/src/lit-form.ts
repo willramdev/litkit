@@ -1,5 +1,4 @@
 import { LitElement, css, html } from 'lit';
-import { customElement } from 'lit/decorators.js';
 import { provide, type ContextProvider } from '@willramdev/kit/context';
 import type { FormInstance } from './types.ts';
 import { answerLegacyFormRequests, formContext } from './form-context.ts';
@@ -15,11 +14,11 @@ import { answerLegacyFormRequests, formContext } from './form-context.ts';
  * It provides under `formContext`, so custom controls can also read the form
  * with `consume(this, formContext)` from `@willramdev/kit/context`.
  *
+ * @tag lit-form
  * @attr {boolean} native-validation - keep native browser form validation on (default false)
  * @prop {FormInstance} form - the FormInstance driving submit/reset
  * @slot - default slot wrapping the user-authored `<form>`
  */
-@customElement('lit-form')
 export class LitForm extends LitElement {
   static properties = {
     form: { attribute: false },
@@ -127,6 +126,10 @@ export class LitForm extends LitElement {
       display: contents;
     }
   `;
+}
+
+if (!customElements.get('lit-form')) {
+  customElements.define('lit-form', LitForm);
 }
 
 declare global {

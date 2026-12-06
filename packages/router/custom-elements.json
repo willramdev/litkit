@@ -424,14 +424,6 @@
         },
         {
           "kind": "js",
-          "name": "route",
-          "declaration": {
-            "name": "route",
-            "module": "./router-lit/index.ts"
-          }
-        },
-        {
-          "kind": "js",
           "name": "routeState",
           "declaration": {
             "name": "routeState",
@@ -1141,7 +1133,7 @@
               }
             }
           ],
-          "description": "Strip a base path prefix from a pathname."
+          "description": "Strip a base path prefix from a pathname (case-insensitive on segment boundaries)."
         }
       ],
       "exports": [
@@ -1600,7 +1592,7 @@
           "name": "RoutableElement",
           "declaration": {
             "name": "RoutableElement",
-            "module": "./route-decorator.ts"
+            "module": "./router-outlet.ts"
           }
         },
         {
@@ -1673,14 +1665,6 @@
           "declaration": {
             "name": "requestRouter",
             "module": "./router-context.ts"
-          }
-        },
-        {
-          "kind": "js",
-          "name": "route",
-          "declaration": {
-            "name": "route",
-            "module": "./route-decorator.ts"
           }
         },
         {
@@ -1887,35 +1871,6 @@
     },
     {
       "kind": "javascript-module",
-      "path": "src/router-lit/route-decorator.ts",
-      "declarations": [
-        {
-          "kind": "function",
-          "name": "route",
-          "parameters": [
-            {
-              "name": "property",
-              "optional": true,
-              "type": {
-                "text": "RouteProperty"
-              }
-            }
-          ]
-        }
-      ],
-      "exports": [
-        {
-          "kind": "js",
-          "name": "route",
-          "declaration": {
-            "name": "route",
-            "module": "src/router-lit/route-decorator.ts"
-          }
-        }
-      ]
-    },
-    {
-      "kind": "javascript-module",
       "path": "src/router-lit/router-context.ts",
       "declarations": [
         {
@@ -2085,6 +2040,12 @@
           "kind": "class",
           "description": "`<router-link>` renders an `<a>` element with client-side navigation.\n\nUsage:\n  html`<router-link .router=${router} to=\"/users\">Users</router-link>`\n  html`<router-link .router=${router} to=\"/users/42\" replace>User</router-link>`\n\nActive class behavior:\n  - `activeClass` is added when the resolved path is a prefix of the current route\n  - `exactActiveClass` is added when the resolved path exactly matches\n\nBrowser-native behavior is preserved:\n  - ctrl/cmd+click opens in new tab\n  - middle-click opens in new tab",
           "name": "RouterLink",
+          "cssParts": [
+            {
+              "description": "The inner anchor element",
+              "name": "link"
+            }
+          ],
           "slots": [
             {
               "description": "Default slot for the link's visible content",
@@ -2438,6 +2399,16 @@
             },
             {
               "kind": "method",
+              "name": "hasRenderedTarget",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              }
+            },
+            {
+              "kind": "method",
               "name": "moveFocus",
               "privacy": "private",
               "return": {
@@ -2742,6 +2713,15 @@
               },
               "privacy": "private",
               "default": "null"
+            },
+            {
+              "kind": "field",
+              "name": "_lastSearch",
+              "type": {
+                "text": "string"
+              },
+              "privacy": "private",
+              "default": "\"\""
             },
             {
               "kind": "field",
